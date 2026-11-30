@@ -120,7 +120,7 @@ jobs:
         run: |
           git clone --depth=1 https://github.com/sysrepo/sysrepo-cpp
           cd sysrepo-cpp
-          sed -i 's/ sysrepo<3 / /' CMakeLists.txt
+          sed -i 's/5\.2\.30/5.2.27/g' CMakeLists.txt
           CC=${{matrix.config.cxx}} cmake -B build -DBUILD_TESTING=OFF
           cmake --build build -j
           sudo cmake --install build
