@@ -91,7 +91,6 @@ sr::ErrorCode InterfaceNameModuleChangeCb::operator()(sr::Session session, uint3
                 try {
                     std::string type_str = change.node.findPath(type_xpath)->asTerm().valueStr().data();
                     nl_ctx.createInterface(name_value, type_str, true);
-
                 } catch (std::exception& e) {
                     SRPLG_LOG_ERR(getModuleLogPrefix(), "Error creating interface: %s", e.what());
                     return sr::ErrorCode::OperationFailed;
@@ -102,6 +101,11 @@ sr::ErrorCode InterfaceNameModuleChangeCb::operator()(sr::Session session, uint3
             }
             case sysrepo::ChangeOperation::Deleted:
                 // delete interface with 'name' = 'name_value'
+                if (nl_ctx.getInterfaceByName(name_value).value().getIanaType() != "iana-if-type:l2vlan") {
+                    SRPLG_LOG_WRN(getModuleLogPrefix(), "Skipped deletion of interface %s", name_value.c_str());
+                    break;
+                }
+
                 try {
                     nl_ctx.deleteInterface(name_value);
                 } catch (std::exception& e) {
@@ -685,7 +689,7 @@ sr::ErrorCode Ipv4AddrIpModuleChangeCb::operator()(sr::Session session, uint32_t
                     }
 
                 } catch (std::exception& e) {
-                    SRPLG_LOG_ERR(getModuleLogPrefix(), "Cannot create address: %s", e.what());
+                    SRPLG_LOG_ERR(getModuleLogPrefix(), "%s: Cannot create address %s on %s: %s", __func__, address_value.c_str(), interface_name.c_str(), e.what());
                     return sr::ErrorCode::OperationFailed;
                 }
 
@@ -709,7 +713,7 @@ sr::ErrorCode Ipv4AddrIpModuleChangeCb::operator()(sr::Session session, uint32_t
                     }
 
                 } catch (std::exception& e) {
-                    SRPLG_LOG_ERR(getModuleLogPrefix(), "Cannot delete address: %s", e.what());
+                    SRPLG_LOG_ERR(getModuleLogPrefix(), "%s: Cannot delete address %s on %s: %s", __func__, address_value.c_str(), interface_name.c_str(), e.what());
                     return sr::ErrorCode::OperationFailed;
                 }
 
@@ -982,7 +986,7 @@ sr::ErrorCode Ipv4NeighIpModuleChangeCb::operator()(sr::Session session, uint32_
                     ctx.neighbor(interface_name, address_value, ll_addr, AddressFamily::V4, NeighborOperations::Create);
 
                 } catch (std::exception& e) {
-                    SRPLG_LOG_ERR(getModuleLogPrefix(), "Cannot create address: %s", e.what());
+                    SRPLG_LOG_ERR(getModuleLogPrefix(), "%s: Cannot create address %s on %s: %s", __func__, address_value.c_str(), interface_name.c_str(), e.what());
                     return sr::ErrorCode::OperationFailed;
                 }
 
@@ -1005,7 +1009,7 @@ sr::ErrorCode Ipv4NeighIpModuleChangeCb::operator()(sr::Session session, uint32_
                     ctx.neighbor(interface_name, address_value, ll_addr, AddressFamily::V4, NeighborOperations::Delete);
 
                 } catch (std::exception& e) {
-                    SRPLG_LOG_ERR(getModuleLogPrefix(), "Cannot delete address: %s", e.what());
+                    SRPLG_LOG_ERR(getModuleLogPrefix(), "%s: Cannot delete address %s on %s: %s", __func__, address_value.c_str(), interface_name.c_str(), e.what());
                     return sr::ErrorCode::OperationFailed;
                 }
 
@@ -1435,7 +1439,7 @@ sr::ErrorCode Ipv6AddrIpModuleChangeCb::operator()(sr::Session session, uint32_t
                     }
 
                 } catch (std::exception& e) {
-                    SRPLG_LOG_ERR(getModuleLogPrefix(), "Cannot create address: %s", e.what());
+                    SRPLG_LOG_ERR(getModuleLogPrefix(), "%s: Cannot create address %s on %s: %s", __func__, address_value.c_str(), interface_name.c_str(), e.what());
                     return sr::ErrorCode::OperationFailed;
                 }
                 break;
@@ -1458,7 +1462,7 @@ sr::ErrorCode Ipv6AddrIpModuleChangeCb::operator()(sr::Session session, uint32_t
                     }
 
                 } catch (std::exception& e) {
-                    SRPLG_LOG_ERR(getModuleLogPrefix(), "Cannot delete address: %s", e.what());
+                    SRPLG_LOG_ERR(getModuleLogPrefix(), "%s: Cannot delete address %s on %s: %s", __func__, address_value.c_str(), interface_name.c_str(), e.what());
                     return sr::ErrorCode::OperationFailed;
                 }
                 break;
@@ -1644,7 +1648,7 @@ sr::ErrorCode Ipv6NeighIpModuleChangeCb::operator()(sr::Session session, uint32_
                     ctx.neighbor(interface_name, address_value, ll_addr, AddressFamily::V6, NeighborOperations::Create);
 
                 } catch (std::exception& e) {
-                    SRPLG_LOG_ERR(getModuleLogPrefix(), "Cannot create address: %s", e.what());
+                    SRPLG_LOG_ERR(getModuleLogPrefix(), "%s: Cannot create address %s on %s: %s", __func__, address_value.c_str(), interface_name.c_str(), e.what());
                     return sr::ErrorCode::OperationFailed;
                 }
 
@@ -1666,7 +1670,7 @@ sr::ErrorCode Ipv6NeighIpModuleChangeCb::operator()(sr::Session session, uint32_
                     ctx.neighbor(interface_name, address_value, ll_addr, AddressFamily::V6, NeighborOperations::Delete);
 
                 } catch (std::exception& e) {
-                    SRPLG_LOG_ERR(getModuleLogPrefix(), "Cannot delete address: %s", e.what());
+                    SRPLG_LOG_ERR(getModuleLogPrefix(), "%s: Cannot delete address %s on %s: %s", __func__, address_value.c_str(), interface_name.c_str(), e.what());
                     return sr::ErrorCode::OperationFailed;
                 }
                 break;
@@ -2810,7 +2814,8 @@ InterfaceBridgePortChangeCb::InterfaceBridgePortChangeCb(std::shared_ptr<Interfa
 
 /**
  * sysrepo-plugin-generator: Generated module change operator() for path
- * /ietf-interfaces:interfaces/interface[name='%s']/bridge-port/component-name"
+ * /ietf-interfaces:interfaces/interface[name='%s']/bridge-port/component-name.
+ *
  * @param session An implicit session for the callback.
  * @param subscriptionId ID the subscription associated with the callback.
  * @param moduleName The module name used for subscribing.

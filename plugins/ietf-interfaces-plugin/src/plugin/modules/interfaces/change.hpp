@@ -1878,7 +1878,7 @@ private:
 
 /**
  * @brief sysrepo-plugin-generator: Generated module change functor for path
- * /ietf-interfaces:interfaces/interface[name='%s']/bridge-port/component-name"
+ * /ietf-interfaces:interfaces/interface[name='%s']/bridge-port/component-name
  */
 class InterfaceBridgePortChangeCb {
 public:
@@ -1892,7 +1892,7 @@ public:
 
     /**
      * sysrepo-plugin-generator: Generated module change operator() for path
-     * /ietf-interfaces:interfaces/interface[name='%s']/ietf-if-extensions:parent-interface.
+     * /ietf-interfaces:interfaces/interface[name='%s']/bridge-port/component-name.
      *
      * @param session An implicit session for the callback.
      * @param subscriptionId ID the subscription associated with the callback.

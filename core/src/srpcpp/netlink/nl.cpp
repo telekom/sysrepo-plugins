@@ -18,10 +18,13 @@
 #include <netlink/route/link.h>
 #include <netlink/route/route.h>
 #include <netlink/route/neighbour.h>
+#include <netlink/route/nexthop.h>
 #include <netlink/route/link/bridge.h>
+#include <netlink/route/link/vlan.h>
 #include <linux/if.h>
 #include <new>
 #include <stdexcept>
+#include <sysrepo.h>
 #include <unistd.h>
 
 // include types
@@ -31,7 +34,6 @@
 #include "route.hpp"
 #include "cache.hpp"
 #include "bridge.hpp"
-#include <netlink/route/nexthop.h>
 
 /**
  * @brief Default constructor. Allocates each member of the class.
@@ -168,6 +170,30 @@ std::string NlContext::ifindexToName(const uint32_t& ifindex)
     return std::string(name);
 }
 
+std::string NlContext::parentFromName(const std::string& name)
+{
+    auto period_idx = name.find(".");
+
+    if (period_idx == std::string::npos) {
+        throw std::runtime_error("parentFromName(), Cannot obtain parent link name!");
+    };
+
+    std::string parent_name = name.substr(0, period_idx);
+    return parent_name;
+}
+
+int NlContext::vlanFromName(const std::string& name)
+{
+    auto period_idx = name.find(".");
+
+    if (period_idx == std::string::npos) {
+        throw std::runtime_error("vlanFromName(), Cannot obtain vlan id!");
+    };
+
+    int vlan_id = std::stoi(name.substr(period_idx + 1));
+    return vlan_id;
+}
+
 /**
  * @brief Return names of all links found in the link cache.
  *
@@ -266,6 +292,8 @@ std::optional<BridgeRef> NlContext::getBridgeByName(std::string name)
  */
 void NlContext::createInterface(std::string name, std::string type, bool enabled)
 {
+    int vlan_id = 0;
+    int parent_idx = 0;
 
     // name cannot be more than 15 characters
     if (name.size() > 15)
@@ -287,6 +315,31 @@ void NlContext::createInterface(std::string name, std::string type, bool enabled
         rtnl_link_put(link);
         throw std::runtime_error("rtnl_link_set_type error");
     };
+
+    if (type == "iana-if-type:l2vlan") {
+        SRPLG_LOG_DBG("ietf-interfaces", "Link is vlan: %s", name.c_str());
+
+        vlan_id = vlanFromName(name);
+
+        if (rtnl_link_vlan_set_id(link, (uint16_t)vlan_id) != 0) {
+            throw std::runtime_error("rtnl_link_vlan_set_id error");
+        }
+
+        std::string parent_name = parentFromName(name);
+        parent_idx = nameToIfindex(parent_name);
+        rtnl_link_set_link(link, parent_idx);
+
+        enabled ? rtnl_link_set_flags(link, IFF_UP) : rtnl_link_unset_flags(link, IFF_UP);
+
+        if (rtnl_link_add(m_sock.get(), link, NLM_F_CREATE) < 0) {
+            rtnl_link_put(link);
+            throw std::runtime_error("rtnl_link_add error vlan");
+        }
+
+        SRPLG_LOG_DBG("ietf-interfaces", "Link is vlan DONE: %s", name.c_str());
+
+        return;
+    }
 
     enabled ? rtnl_link_set_flags(link, IFF_UP) : rtnl_link_unset_flags(link, IFF_UP);
 

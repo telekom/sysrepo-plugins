@@ -91,6 +91,16 @@ public:
     std::string ifindexToName(const uint32_t& ifindex);
 
     /**
+     * @brief Returns the parent interface name from a "<parent>.<vlan-id>" interface name.
+     */
+    std::string parentFromName(const std::string& name);
+
+    /**
+     * @brief Returns the vlan number.
+     */
+    int vlanFromName(const std::string& name);
+
+    /**
      * @brief Return names of all links found in the link cache.
      *
      * @return Names of links in the cache.

@@ -260,6 +260,11 @@ std::string InterfaceRef::getIanaType()
 
     const char* rtnl_type = rtnl_link_get_type(m_link.get());
 
+    // vlan is handled by type since by arp num its a eth interface
+    if (rtnl_type && std::string(rtnl_type) == "vlan") {
+        return iana_prefix + "l2vlan";
+    }
+
     // bridge is handled by type since by arp num its a eth interface
     if (rtnl_type && std::string(rtnl_type) == "bridge") {
         return iana_prefix + "bridge";

@@ -2052,24 +2052,23 @@ sr::ErrorCode Ipv6NeighOperGetCb::operator()(sr::Session session, uint32_t subsc
                     auto state_str = neighborStateToString(state);
                     auto is_router = neigh.isRouter();
 
-                    neigh_path_buffer << "neighbor[ip=\'" << dst_addr << "\']";
-                    SRPLG_LOG_DBG(getModuleLogPrefix(), "ipv6:neighbor(%s) = %s %s %s %s", interface->getName().c_str(), dst_addr.c_str(),
-                        origin_str.c_str(), ll_addr.c_str(), state_str.c_str());
-                    auto neigh_node = output->newPath(neigh_path_buffer.str());
-
-                    // set origin
-                    neigh_node->newPath("origin", origin_str);
-
-                    // set link-layer-address
-                    neigh_node->newPath("link-layer-address", ll_addr);
-
-                    // set is-router
-                    if (is_router) {
-                        neigh_node->newPath("is-router");
+                    // YANG 'state' allows only incomplete, reachable, stale, delay and probe.
+                    // Other netlink states (NOARP, PERMANENT, FAILED, etc.) map to an empty
+                    // string and are skipped. For 'incomplete', YANG omits link-layer-address.
+                    if (state_str != "") {
+                        neigh_path_buffer << "neighbor[ip=\'" << dst_addr << "\']";
+                        SRPLG_LOG_DBG(getModuleLogPrefix(), "ipv6:neighbor(%s) = %s %s %s %s",
+                            interface->getName().c_str(), dst_addr.c_str(), origin_str.c_str(), ll_addr.c_str(), state_str.c_str());
+                        auto neigh_node = output->newPath(neigh_path_buffer.str());
+                        neigh_node->newPath("origin", origin_str);
+                        if (state_str != "incomplete") {
+                            neigh_node->newPath("link-layer-address", ll_addr);
+                        }
+                        if (is_router) {
+                            neigh_node->newPath("is-router");
+                        }
+                        neigh_node->newPath("state", state_str);
                     }
-
-                    // set state
-                    neigh_node->newPath("state", state_str);
                 }
             }
         }
