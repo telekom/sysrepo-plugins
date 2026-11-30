@@ -22,7 +22,7 @@ on:
 jobs:
   build:
     name: ${{matrix.config.name}}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       PACKAGES: "libcmocka-dev libsystemd-dev ntp ssh libnl-3-dev libnl-route-3-dev libnl-nf-3-dev libnl-genl-3-dev libsensors-dev autopoint autoconf automake libtool-bin gettext libncurses-dev dejagnu libnuma-dev libnftables-dev nlohmann-json3-dev"
       COMMON_OPTIONS: "-DENABLE_TESTS=OFF -DENABLE_VALGRIND_TESTS=OFF -DBUILD_SYSTEM_PLUGIN=ON -DSYSTEMD_IFINDEX=1"
