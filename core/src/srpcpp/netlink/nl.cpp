@@ -22,6 +22,7 @@
 #include <linux/if.h>
 #include <new>
 #include <stdexcept>
+#include <unistd.h>
 
 // include types
 #include "interface.hpp"
