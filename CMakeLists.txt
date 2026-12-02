@@ -31,6 +31,22 @@ option(BUILD_ACL_PLUGIN "Build the ietf-access-control-list-plugin" ON)
 option(BUILD_HARDWARE_PLUGIN "Build the ietf-hardware-plugin" ON)
 option(BUILD_OS_METRICS_PLUGIN "Build the os-metrics-plugin" ON)
 
+set(SYSREPO_LOG_LEVEL_VALUES
+    SR_LL_NONE
+    SR_LL_ERR
+    SR_LL_WRN
+    SR_LL_INF
+    SR_LL_VRB
+    SR_LL_DBG
+)
+set(SYSREPO_LOG_LEVEL "SR_LL_INF" CACHE STRING "Sysrepo log level for standalone plugin executables")
+set_property(CACHE SYSREPO_LOG_LEVEL PROPERTY STRINGS ${SYSREPO_LOG_LEVEL_VALUES})
+if(NOT SYSREPO_LOG_LEVEL IN_LIST SYSREPO_LOG_LEVEL_VALUES)
+    string(REPLACE ";" ", " SYSREPO_LOG_LEVEL_VALUES_STR "${SYSREPO_LOG_LEVEL_VALUES}")
+    message(FATAL_ERROR "SYSREPO_LOG_LEVEL must be one of: ${SYSREPO_LOG_LEVEL_VALUES_STR}")
+endif()
+add_compile_definitions(SYSREPO_LOG_LEVEL=${SYSREPO_LOG_LEVEL})
+
 # build core first
 add_subdirectory(core)
 

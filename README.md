@@ -124,6 +124,12 @@ $ cmake -DSYSTEMD_IFINDEX=1 ..
 ```
 Note: SYSTEMD_IFINDEX cmake flag is the index of the interface you wish to configure DNS on (to get a list of indexes for all interfaces, use: `ip link`)
 
+The sysrepo log level used by the standalone plugin executables defaults to `SR_LL_INF` and can be selected at compile time:
+```bash
+$ cmake -DSYSREPO_LOG_LEVEL=SR_LL_DBG ..
+```
+Supported values are `SR_LL_NONE`, `SR_LL_ERR`, `SR_LL_WRN`, `SR_LL_INF`, `SR_LL_VRB`, and `SR_LL_DBG`. Plugins loaded as `sysrepo-plugind` modules keep using the daemon's `-v` option.
+
 After configuring the build process with CMake, run the make command to build the plugin:
 ```bash
 $ make -j
