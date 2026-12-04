@@ -92,7 +92,7 @@ jobs:
         run: |
           git clone --depth=1 https://github.com/cesnet/libyang
           cd libyang
-          CC=${{matrix.config.cc}} cmake -B build -DBUILD_TESTING=OFF
+          CC=${{matrix.config.cc}} cmake -B build -DENABLE_TESTS=OFF
           cmake --build build -j
           sudo cmake --install build
           sudo ldconfig
@@ -113,7 +113,7 @@ jobs:
           sudo sysctl -w fs.protected_regular=0
           git clone --depth=1 https://github.com/sysrepo/sysrepo
           cd sysrepo
-          CC=${{matrix.config.cc}} cmake -B build -DBUILD_TESTING=OFF
+          CC=${{matrix.config.cc}} cmake -B build -DENABLE_TESTS=OFF
           cmake --build build -j
           sudo cmake --install build
           sudo ldconfig
